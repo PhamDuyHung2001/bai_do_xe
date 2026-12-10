@@ -1,0 +1,25 @@
+{
+  "name": "ANPR Parking Mobile",
+  "short_name": "ANPR Parking",
+  "description": "Quản lý bãi xe 4 ô, tính phí theo giây & đồng bộ MQTT với PyCharm",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230f1623'/%3E%3Crect x='14' y='14' width='164' height='164' rx='34' fill='none' stroke='%2338bdf8' stroke-width='6'/%3E%3Ctext x='96' y='114' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='54' fill='%2338bdf8'%3EANPR%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f1623'/%3E%3Crect x='36' y='36' width='440' height='440' rx='88' fill='none' stroke='%2338bdf8' stroke-width='14'/%3E%3Ctext x='256' y='296' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='132' fill='%2338bdf8'%3EANPR%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
