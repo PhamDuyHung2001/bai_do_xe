@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#070b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ANPR Parking — Mobile App</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0f1623;
+      --surface-2: #151f30;
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 8%, rgba(129, 140, 248, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 18, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; color: #06101d;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: 0.3px; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .conn-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      cursor: pointer;
+    }
+    .conn-pill.online {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hero-rev {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(15, 22, 35, 0.96) 55%, rgba(56, 189, 248, 0.14));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.7px; color: #6ee7b7;
+    }
+    .hero-amount {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 32px; font-weight: 800; color: #ffffff;
+      margin: 6px 0 12px; letter-spacing: -0.5px;
+    }
+    .hero-meta { display: flex; gap: 7px; flex-wrap: wrap; }
+    .chip {
+      background: rgba(7, 11, 18, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 11.5px; color: #e2e8f0; font-weight: 600;
+    }
+    .chip span {
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .plate-banner {
+      background: linear-gradient(180deg, rgba(21, 31, 48, 0.95), rgba(15, 22, 35, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .plate-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 20px; font-weight: 800; color: #34d399; letter-spacing: 0.6px;
+    }
+    .uid-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; font-weight: 700; color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 9px; border-radius: 9px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(21, 31, 48, 0.92), rgba(15, 22, 35, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; gap: 8px;
+    }
+    .card-title { font-size: 13.5px; font-weight: 700; color: #f1f5f9; }
+    .card-sub {
+      font-size: 11px; color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+
+    input[type="text"], input[type="number"] {
+      background: #070b12;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none;
+      width: 100%;
+    }
+    input:focus { border-color: var(--accent); }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      transition: transform 0.08s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #fff;
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #04130d;
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    .slots-list { display: flex; flex-direction: column; gap: 10px; }
+    .slot-card {
+      background: rgba(7, 11, 18, 0.85);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slot-card.active {
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15);
+    }
+    .slot-card.pending {
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.16);
+    }
+
+    .slot-top { display: flex; justify-content: space-between; align-items: center; }
+    .slot-name { font-size: 13px; font-weight: 800; color: #f1f5f9; }
+
+    .badge {
+      font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .badge-empty { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+    .badge-active { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .badge-pending { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .badge-open { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .badge-closed { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+    .slot-plate {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: #34d399;
+      letter-spacing: 0.8px;
+    }
+    .slot-plate.empty { color: #475569; }
+    .slot-plate.pending { color: #fbbf24; }
+
+    .slot-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(21, 31, 48, 0.55);
+      border-radius: 10px;
+      padding: 7px 8px;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .meta-k { font-size: 10px; color: var(--muted); }
+    .meta-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; font-weight: 700; color: #e2e8f0;
+    }
+
+    .slot-fee-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 4px;
+    }
+    .slot-fee {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 17px; font-weight: 800; color: var(--accent);
+    }
+    .slot-fee.pending { color: #f87171; }
+
+    .servo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .servo-box {
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+    }
+    .servo-top {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px;
+    }
+    .servo-name { font-size: 12px; font-weight: 700; }
+
+    .ir-list { display: flex; flex-direction: column; gap: 8px; }
+    .ir-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .ir-label {
+      color: #e2e8f0; font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .ir-pill {
+      padding: 4px 10px; border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px; font-weight: 800;
+      background: rgba(16, 185, 129, 0.2); color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .ir-pill.occ {
+      background: rgba(239, 68, 68, 0.22); color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+    td.num, th.num {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 30;
+      backdrop-filter: blur(16px);
+      background: rgba(7, 11, 18, 0.92);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 10px;
+      gap: 6px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 8px 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 12px;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
+
+    .log-box {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 170px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">ANPR</div>
+      <div>
+        <div class="brand-title">PARKING MOBILE</div>
+        <div class="brand-sub">MQTT Sync • 4 Slots</div>
+      </div>
+    </div>
+    <div id="connPill" class="conn-pill" onclick="toggleMqtt()">
+      <span class="dot"></span>
+      <span id="connText">Offline</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-rev">
+      <div class="hero-top">
+        <span>Doanh thu hôm nay</span>
+        <span id="todayDateLabel">--/--/----</span>
+      </div>
+      <div class="hero-amount" id="todayRevenueText">0 đ</div>
+      <div class="hero-meta">
+        <div class="chip">Đã thu: <span id="todayCountText">0 lượt</span></div>
+        <div class="chip">Bãi xe: <span id="slotSummaryText">0/4 xe</span></div>
+        <div class="chip">Đơn giá: <span id="rateBadgeText">100 đ/s</span></div>
+      </div>
+    </section>
+
+    <section class="plate-banner">
+      <div>
+        <div style="font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase;">Biển số mới nhất</div>
+        <div id="plateDisplay" class="plate-val">---</div>
+      </div>
+      <div id="uidDisplay" class="uid-val">CHUA QUET</div>
+    </section>
+
+    <div id="tab-control" class="tab-panel active">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">4 Khung Xe — Tính Tiền</div>
+          <button class="btn-danger" style="padding: 6px 10px; font-size: 11px;" onclick="sendCmd({ cmd: 'reset' })">Reset 4 khung</button>
+        </div>
+        <div id="slotsGrid" class="slots-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Đơn giá gửi xe (đ / 1 giây)</div>
+          <span class="card-sub" id="delayValText">Mở cổng: 3.0s</span>
+        </div>
+        <div class="row">
+          <input id="rateInput" type="number" min="0" step="10" value="100" placeholder="đ / giây" onkeydown="if(event.key==='Enter') applyRate()" />
+          <button class="btn-primary" onclick="applyRate()">Áp dụng</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Điều khiển cổng Servo</div>
+          <span class="card-sub">S1: 0°/90° • S2: 180°/90°</span>
+        </div>
+        <div class="servo-grid">
+          <div class="servo-box">
+            <div class="servo-top">
+              <span class="servo-name">Servo 1 (D15)</span>
+              <span id="s1Badge" class="badge badge-closed">ĐÓNG 0°</span>
+            </div>
+            <div class="row">
+              <button class="btn-success" style="flex:1; padding:8px 6px;" onclick="sendCmd({ cmd: 'servo', id: 1, angle: 90 })">Mở 90°</button>
+              <button class="btn-danger" style="flex:1; padding:8px 6px;" onclick="sendCmd({ cmd: 'servo', id: 1, angle: 0 })">Đóng 0°</button>
+            </div>
+          </div>
+          <div class="servo-box">
+            <div class="servo-top">
+              <span class="servo-name">Servo 2 (D4)</span>
+              <span id="s2Badge" class="badge badge-closed">ĐÓNG 180°</span>
+            </div>
+            <div class="row">
+              <button class="btn-success" style="flex:1; padding:8px 6px;" onclick="sendCmd({ cmd: 'servo', id: 2, angle: 90 })">Mở 90°</button>
+              <button class="btn-danger" style="flex:1; padding:8px 6px;" onclick="sendCmd({ cmd: 'servo', id: 2, angle: 180 })">Đóng 180°</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="tab-hardware" class="tab-panel">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">4 Cảm biến hồng ngoại</div>
+          <span class="card-sub">32, 33, 25, 26</span>
+        </div>
+        <div id="irList" class="ir-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Kết nối MQTT Broker</div>
+          <button id="btnMqtt" class="btn-primary" style="padding: 6px 10px;" onclick="toggleMqtt()">Kết nối</button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <input id="mqttWsUrl" type="text" value="wss://broker.hivemq.com:8884/mqtt" placeholder="Broker WS URL" />
+          <input id="mqttTopic" type="text" value="bai_xe_anpr/khu_1" placeholder="Topic Prefix" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Màn hình LCD 20x4 I2C</div>
+          <span class="card-sub">Tối đa 20 ký tự</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px;">
+          <input id="lcd0" type="text" maxlength="20" value="BAI XE: 0/4 XE" />
+          <input id="lcd1" type="text" maxlength="20" value="BS: ---" />
+          <input id="lcd2" type="text" maxlength="20" value="GIA: 100D / 1 GIAY" />
+          <input id="lcd3" type="text" maxlength="20" value="MOI QUET THE XE..." />
+        </div>
+        <button class="btn-primary" style="width: 100%;" onclick="sendManualLcd()">Gửi 4 dòng lên LCD</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Nhật ký đồng bộ</div>
+          <button style="padding: 5px 9px;" onclick="document.getElementById('logBox').innerHTML=''">Xóa</button>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </section>
+    </div>
+
+    <div id="tab-report" class="tab-panel">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Doanh Thu Ngày Hôm Nay</div>
+          <button class="btn-success" style="padding: 6px 10px;" onclick="exportTodayCsv()">Xuất CSV</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Giờ</th>
+                <th>Khung</th>
+                <th>Biển số</th>
+                <th class="num">TG</th>
+                <th class="num">Tiền</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--muted); padding: 18px;">
+                  Chưa có giao dịch đã thu tiền hôm nay
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('control', this)">
+      <span>4 Xe &amp; Cổng</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('hardware', this)">
+      <span>IR • LCD • MQTT</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('report', this)">
+      <span>Doanh thu</span>
+    </button>
+  </nav>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const IR_PINS = [32, 33, 25, 26];
+    const MAX_PARKING_SLOTS = 4;
+
+    let client = null;
+    let lastState = null;
+
+    function getPrefix() {
+      return document.getElementById("mqttTopic").value.trim().replace(/\/+$/, "");
+    }
+
+    function formatVnd(n) {
+      return Math.max(0, Math.round(Number(n) || 0)).toLocaleString("vi-VN") + " đ";
+    }
+
+    function logMsg(msg) {
+      const box = document.getElementById("logBox");
+      const t = new Date().toTimeString().slice(0, 8);
+      const div = document.createElement("div");
+      div.textContent = `[${t}] ${msg}`;
+      box.prepend(div);
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function setConnUi(online, label) {
+      const pill = document.getElementById("connPill");
+      pill.classList.toggle("online", online);
+      document.getElementById("connText").textContent = label;
+    }
+
+    function renderIr() {
+      const irRaw = (lastState && Array.isArray(lastState.ir_raw)) ? lastState.ir_raw : [1, 1, 1, 1];
+      const activeLow = (lastState && typeof lastState.active_low === "boolean") ? lastState.active_low : true;
+      const listEl = document.getElementById("irList");
+      listEl.innerHTML = "";
+      let occ = 0;
+
+      IR_PINS.forEach((pin, i) => {
+        const raw = Number(irRaw[i] ?? 1);
+        const hasCar = activeLow ? (raw === 0) : (raw !== 0);
+        if (hasCar) occ++;
+
+        const row = document.createElement("div");
+        row.className = "ir-row";
+        row.innerHTML = `
+          <span class="ir-label">Ô ${i + 1} • GPIO ${pin}</span>
+          <span class="ir-pill ${hasCar ? "occ" : ""}">${hasCar ? `Có xe (raw=${raw})` : `Trống (raw=${raw})`}</span>
+        `;
+        listEl.appendChild(row);
+      });
+
+      document.getElementById("slotSummaryText").textContent = `${occ}/${MAX_PARKING_SLOTS} xe`;
+    }
+
+    function renderServos(s1, s2) {
+      const s1Open = Number(s1) === 90;
+      const b1 = document.getElementById("s1Badge");
+      b1.textContent = `${s1Open ? "MỞ" : "ĐÓNG"} ${s1}°`;
+      b1.className = "badge " + (s1Open ? "badge-open" : "badge-closed");
+
+      const s2Open = Number(s2) === 90;
+      const b2 = document.getElementById("s2Badge");
+      b2.textContent = `${s2Open ? "MỞ" : "ĐÓNG"} ${s2}°`;
+      b2.className = "badge " + (s2Open ? "badge-open" : "badge-closed");
+    }
+
+    function renderSlots(slotsArr) {
+      const grid = document.getElementById("slotsGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < MAX_PARKING_SLOTS; i++) {
+        const sess = Array.isArray(slotsArr) ? slotsArr[i] : null;
+        const card = document.createElement("div");
+        card.className = "slot-card";
+
+        if (!sess) {
+          card.innerHTML = `
+            <div class="slot-top">
+              <span class="slot-name">KHUNG XE #${i + 1}</span>
+              <span class="badge badge-empty">TRỐNG</span>
+            </div>
+            <div class="slot-plate empty">---</div>
+            <div class="slot-meta-grid">
+              <div class="meta-item"><span class="meta-k">Thẻ từ</span><span class="meta-v">---</span></div>
+              <div class="meta-item"><span class="meta-k">Giờ vào</span><span class="meta-v">--:--:--</span></div>
+              <div class="meta-item"><span class="meta-k">Thời gian</span><span class="meta-v">0s</span></div>
+            </div>
+            <div class="slot-fee-row">
+              <span style="font-size:12px;color:var(--muted);font-weight:700;">Tiền hiện tại</span>
+              <span class="slot-fee" style="color:#64748b">0 đ</span>
+            </div>
+            <button disabled style="width:100%">Chờ xe vào...</button>
+          `;
+        } else if (sess.status === "ACTIVE") {
+          card.classList.add("active");
+          card.innerHTML = `
+            <div class="slot-top">
+              <span class="slot-name">KHUNG XE #${i + 1}</span>
+              <span class="badge badge-active">ĐANG GỬI</span>
+            </div>
+            <div class="slot-plate">${sess.plate}</div>
+            <div class="slot-meta-grid">
+              <div class="meta-item"><span class="meta-k">Thẻ từ</span><span class="meta-v" style="color:#7dd3fc">${sess.uid}</span></div>
+              <div class="meta-item"><span class="meta-k">Giờ vào</span><span class="meta-v">${sess.entry_time_str}</span></div>
+              <div class="meta-item"><span class="meta-k">Thời gian</span><span class="meta-v" style="color:var(--accent)">${sess.duration_sec}s</span></div>
+            </div>
+            <div class="slot-fee-row">
+              <span style="font-size:12px;color:var(--muted);font-weight:700;">Tiền hiện tại</span>
+              <span class="slot-fee">${formatVnd(sess.fee_vnd)}</span>
+            </div>
+            <button disabled style="width:100%">Đang tính giờ...</button>
+          `;
+        } else {
+          card.classList.add("pending");
+          card.innerHTML = `
+            <div class="slot-top">
+              <span class="slot-name">KHUNG XE #${i + 1}</span>
+              <span class="badge badge-pending">CHỜ THU TIỀN</span>
+            </div>
+            <div class="slot-plate pending">${sess.plate}</div>
+            <div class="slot-meta-grid">
+              <div class="meta-item"><span class="meta-k">Thẻ từ</span><span class="meta-v" style="color:#7dd3fc">${sess.uid}</span></div>
+              <div class="meta-item"><span class="meta-k">Giờ vào</span><span class="meta-v">${sess.entry_time_str}</span></div>
+              <div class="meta-item"><span class="meta-k">Chốt TG</span><span class="meta-v" style="color:var(--amber)">${sess.duration_sec}s</span></div>
+            </div>
+            <div class="slot-fee-row">
+              <span style="font-size:12px;color:var(--muted);font-weight:700;">Tổng cần thu</span>
+              <span class="slot-fee pending">${formatVnd(sess.fee_vnd)}</span>
+            </div>
+            <button class="btn-success" style="width:100%;padding:11px;" onclick="sendCmd({ cmd: 'pay', slot: ${i + 1} })">ĐÃ NHẬN TIỀN &amp; MỞ CỔNG</button>
+          `;
+        }
+        grid.appendChild(card);
+      }
+    }
+
+    function renderRevenue(st) {
+      const total = Number(st.today_revenue_vnd || 0);
+      const count = Number(st.today_paid_count || 0);
+      const recs = Array.isArray(st.today_records) ? st.today_records : [];
+
+      document.getElementById("todayRevenueText").textContent = formatVnd(total);
+      document.getElementById("todayCountText").textContent = `${count} lượt`;
+      document.getElementById("todayDateLabel").textContent = new Date().toLocaleDateString("vi-VN");
+
+      const tbody = document.getElementById("reportTableBody");
+      if (!recs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;">Chưa có giao dịch đã thu tiền hôm nay</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = recs
+        .slice()
+        .reverse()
+        .map(r => `
+          <tr>
+            <td>${String(r.time || "").slice(11, 19) || r.time}</td>
+            <td>#${r.slot || "-"}</td>
+            <td style="font-family:monospace;font-weight:700;color:#34d399">${r.plate || ""}</td>
+            <td class="num">${r.duration_sec || 0}s</td>
+            <td class="num" style="color:#6ee7b7;font-weight:700">${formatVnd(r.fee_vnd || 0)}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function sendCmd(obj) {
+      if (!client || !client.connected) {
+        logMsg("Chưa kết nối MQTT");
+        return;
+      }
+      client.publish(getPrefix() + "/cmd", JSON.stringify(obj));
+    }
+
+    function applyRate() {
+      const val = parseInt(document.getElementById("rateInput").value, 10);
+      if (isNaN(val) || val < 0) return;
+      sendCmd({ cmd: "rate", rate: val });
+    }
+
+    function sendManualLcd() {
+      const lines = [0, 1, 2, 3].map(i => (document.getElementById("lcd" + i).value || "").slice(0, 20));
+      sendCmd({ cmd: "lcd", lines });
+    }
+
+    function exportTodayCsv() {
+      if (!lastState) return;
+      const recs = Array.isArray(lastState.today_records) ? lastState.today_records : [];
+      const total = Number(lastState.today_revenue_vnd || 0);
+      const todayKey = new Date().toISOString().slice(0, 10);
+
+      const rows = [
+        ["Thoi gian thu", "Khung xe", "Ma the RFID", "Bien so xe", "Thoi gian gui (s)", "Don gia (d/s)", "Tien thu (VND)"],
+        ...recs.map(r => [r.time || "", `Khung #${r.slot || "-"}`, r.rfid_uid || "", r.plate || "", r.duration_sec || 0, r.rate_vnd_per_sec || 100, r.fee_vnd || 0]),
+        ["TONG DOANH THU NGAY", todayKey, "", `${recs.length} luot`, "", "", total]
+      ];
+      const csv = "\uFEFF" + rows.map(r => r.map(c => `"${String(c).replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bao_cao_doanh_thu_${todayKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function applySnapshot(st) {
+      lastState = st;
+      setConnUi(true, "MQTT Sync");
+
+      renderIr();
+      renderServos(st.servo1 ?? 0, st.servo2 ?? 180);
+      renderSlots(st.slots);
+      renderRevenue(st);
+
+      document.getElementById("plateDisplay").textContent = st.latest_plate || "---";
+      document.getElementById("uidDisplay").textContent = st.uid || "CHUA QUET";
+
+      const rate = Number(st.rate_vnd_per_sec ?? 100);
+      document.getElementById("rateBadgeText").textContent = `${rate} đ/s`;
+      if (document.activeElement !== document.getElementById("rateInput")) {
+        document.getElementById("rateInput").value = rate;
+      }
+
+      const dSec = Number(st.gate_delay_sec ?? 3).toFixed(1);
+      document.getElementById("delayValText").textContent = `Mở cổng: ${dSec}s`;
+    }
+
+    function toggleMqtt() {
+      const btn = document.getElementById("btnMqtt");
+      if (!client) {
+        const wsUrl = document.getElementById("mqttWsUrl").value.trim();
+        const topic = getPrefix();
+        btn.textContent = "Ngắt";
+        setConnUi(false, "Đang nối...");
+        logMsg("Connecting: " + wsUrl);
+
+        client = mqtt.connect(wsUrl, {
+          clientId: "mobile_anpr_" + Math.random().toString(16).slice(2, 8),
+          clean: true,
+          reconnectPeriod: 3000
+        });
+
+        client.on("connect", () => {
+          setConnUi(true, "MQTT Online");
+          client.subscribe(topic + "/state");
+          logMsg("Subscribed: " + topic + "/state");
+        });
+
+        client.on("message", (t, payload) => {
+          if (t === getPrefix() + "/state") {
+            try {
+              applySnapshot(JSON.parse(payload.toString()));
+            } catch {}
+          }
+        });
+
+        client.on("offline", () => setConnUi(false, "Offline"));
+        client.on("error", err => logMsg("MQTT err: " + err.message));
+      } else {
+        client.end(true);
+        client = null;
+        btn.textContent = "Kết nối";
+        setConnUi(false, "Offline");
+        logMsg("Đã ngắt MQTT");
+      }
+    }
+
+    renderIr();
+    renderServos(0, 180);
+    renderSlots([]);
+    renderRevenue({ today_revenue_vnd: 0, today_paid_count: 0, today_records: [] });
+    toggleMqtt();
+  </script>
+</body>
+</html>
