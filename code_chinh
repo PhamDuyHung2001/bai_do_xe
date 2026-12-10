@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ANPR Parking — Mobile Studio</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0f1623;
+      --surface-2: #151f30;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.12), transparent 45%),
+        radial-gradient(circle at 85% 8%, rgba(129, 140, 248, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    /* Top App Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 18, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #06101d;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      cursor: pointer;
+    }
+
+    .conn-pill.online {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Revenue Hero Card */
+    .hero-rev {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(15, 22, 35, 0.96) 55%, rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #6ee7b7;
+    }
+
+    .hero-amount {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 6px 0 10px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      background: rgba(7, 11, 18, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .chip span {
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Cards */
+    .card {
+      background: linear-gradient(180deg, rgba(21, 31, 48, 0.92), rgba(15, 22, 35, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: #f1f5f9;
+    }
+
+    .card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Inputs & Buttons */
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      background: #070b12;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #fff;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #04130d;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* Servo Grid */
+    .servo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .servo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .servo-box {
+      background: rgba(7, 11, 18, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+    }
+
+    .servo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .servo-name {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .badge-closed {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .badge-open {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    .slider-wrap {
+      margin-top: 12px;
+      background: rgba(7, 11, 18, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 6px;
+    }
+
+    /* 4 Parking Slots */
+    .slots-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .slots-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slot-card {
+      background: rgba(7, 11, 18, 0.8);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slot-card.active {
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15);
+    }
+
+    .slot-card.pending {
+      border-color: rgba(245, 158, 11, 0.75);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.16);
+    }
+
+    .slot-plate {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      color: #34d399;
+      letter-spacing: 0.6px;
+    }
+
+    .slot-plate.empty {
+      color: #475569;
+    }
+
+    .slot-plate.pending {
+      color: #fbbf24;
+    }
+
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      gap: 6px;
+    }
+
+    .kv .k {
+      color: var(--muted);
+    }
+
+    .kv .v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .slot-fee-box {
+      border-top: 1px dashed var(--border);
+      padding-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .slot-fee {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .slot-fee.pending {
+      color: #f87171;
+    }
+
+    /* IR Sensors (đồng bộ PyCharm) */
+    .ir-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ir-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+
+    .ir-label {
+      color: #e2e8f0;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .ir-pill {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .ir-pill.occ {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-inline input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Report Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 18, 0.9);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px;
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border-radius: 12px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .log-box {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      max-height: 160px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">ANPR</div>
+      <div>
+        <div class="brand-title">PARKING STUDIO</div>
+        <div class="brand-sub">Mobile Control • 4 Slots</div>
+      </div>
+    </div>
+    <div id="connPill" class="conn-pill" onclick="togglePoll()">
+      <span class="dot"></span>
+      <span id="connText">Offline</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Revenue Banner -->
+    <section class="hero-rev">
+      <div class="hero-top">
+        <span>Doanh thu hôm nay</span>
+        <span id="todayDateLabel">--/--/----</span>
+      </div>
+      <div class="hero-amount" id="todayRevenueText">0 đ</div>
+      <div class="hero-meta">
+        <div class="chip">Đã thu: <span id="todayCountText">0 lượt</span></div>
+        <div class="chip">Đang gửi: <span id="activeSlotsText">0/4 xe</span></div>
+        <div class="chip">Đơn giá: <span id="rateBadgeText">100 đ/s</span></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: ĐIỀU KHIỂN & 4 KHUNG TÍNH TIỀN -->
+    <div id="tab-control" class="tab-panel active">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Kết nối ESP32 & Cấu hình giá</div>
+          <div class="card-sub" id="lastPlateSub">BS: ---</div>
+        </div>
+        <div class="row" style="margin-bottom: 10px;">
+          <input id="espIpInput" type="text" value="192.168.1.135" placeholder="IP ESP32" />
+          <button id="pollBtn" class="btn-primary" onclick="togglePoll()">Giám sát</button>
+          <button class="btn-danger" onclick="resetAll()">Reset</button>
+        </div>
+        <div class="row">
+          <input id="rateInput" type="number" min="0" step="10" value="100" placeholder="đ / 1 giây" />
+          <button onclick="applyRate()">Áp dụng giá / 1s</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">4 Khung Xe — Tính Thời Gian & Thu Phí</div>
+          <div class="card-sub">Lần 1: Vào • Lần 2: Ra</div>
+        </div>
+        <div id="slotsGrid" class="slots-grid"></div>
+      </section>
+
+      <!-- Trạng thái 4 cảm biến hồng ngoại (đồng bộ PyCharm) -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">4 Cảm biến hồng ngoại (32, 33, 25, 26)</div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <label class="toggle-inline">
+              <input id="activeLowChk" type="checkbox" checked onchange="renderIr()" />
+              <span>Có xe = mức 0</span>
+            </label>
+            <span id="irSummaryBadge" class="badge badge-open">BÃI: 0/4 XE</span>
+          </div>
+        </div>
+        <div id="irGrid" class="ir-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Điều khiển cổng Servo</div>
+          <div class="card-sub">S1: 0°/90° • S2: 180°/90°</div>
+        </div>
+        <div class="servo-grid">
+          <div class="servo-box">
+            <div class="servo-top">
+              <span class="servo-name">Servo 1 (D15)</span>
+              <span id="s1Badge" class="badge badge-closed">ĐÓNG 0°</span>
+            </div>
+            <div class="row">
+              <button class="btn-success" style="flex:1" onclick="setServo(1, 90)">Mở 90°</button>
+              <button class="btn-danger" style="flex:1" onclick="setServo(1, 0)">Đóng 0°</button>
+            </div>
+          </div>
+          <div class="servo-box">
+            <div class="servo-top">
+              <span class="servo-name">Servo 2 (D4)</span>
+              <span id="s2Badge" class="badge badge-closed">ĐÓNG 180°</span>
+            </div>
+            <div class="row">
+              <button class="btn-success" style="flex:1" onclick="setServo(2, 90)">Mở 90°</button>
+              <button class="btn-danger" style="flex:1" onclick="setServo(2, 180)">Đóng 180°</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="slider-wrap">
+          <div class="row" style="justify-content: space-between;">
+            <span class="card-title" style="font-size: 12px;">Thời gian giữ mở cổng</span>
+            <span class="card-sub" id="delayValText" style="color: var(--accent); font-weight: 800;">3.0s</span>
+          </div>
+          <input id="delaySlider" type="range" min="0" max="15" step="0.5" value="3" oninput="updateDelayLabel(this.value)" />
+        </div>
+      </section>
+
+      <!-- Khu vực mô phỏng quét thẻ để test nhanh trên điện thoại -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Mô phỏng quét thẻ RFID (Test nhanh)</div>
+          <div class="card-sub">Cam 1 • 5 shots</div>
+        </div>
+        <div class="row">
+          <input id="simUidInput" type="text" value="89 55 66 E6" placeholder="Mã thẻ UID" />
+          <input id="simPlateInput" type="text" value="43A-619.74" placeholder="Biển số" />
+          <button class="btn-primary" onclick="simulateRfidScan()">Quét thẻ</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: LCD 20x4 & LOG -->
+    <div id="tab-hardware" class="tab-panel">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Màn hình LCD 20x4 I2C</div>
+          <div class="card-sub">Tối đa 20 ký tự / dòng</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 7px; margin-bottom: 10px;">
+          <input id="lcd0" type="text" maxlength="20" value="BAI XE: 0/4 XE" />
+          <input id="lcd1" type="text" maxlength="20" value="BS: ---" />
+          <input id="lcd2" type="text" maxlength="20" value="GIA: 100D / 1 GIAY" />
+          <input id="lcd3" type="text" maxlength="20" value="MOI QUET THE XE..." />
+        </div>
+        <button class="btn-primary" style="width: 100%;" onclick="sendLcdLines()">Gửi 4 dòng lên LCD</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Nhật ký hệ thống</div>
+          <button onclick="clearLog()">Xóa</button>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </section>
+    </div>
+
+    <!-- TAB 3: BÁO CÁO DOANH THU HÔM NAY -->
+    <div id="tab-report" class="tab-panel">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">Bảng Báo Cáo Doanh Thu Hôm Nay</div>
+          <button class="btn-success" onclick="exportCsv()">Xuất CSV</button>
+        </div>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Giờ</th>
+                <th>Khung</th>
+                <th>Biển số</th>
+                <th class="num">TG</th>
+                <th class="num">Tiền</th>
+              </tr>
+            </thead>
+            <tbody id="reportBody">
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--muted); padding: 18px;">
+                  Chưa có giao dịch đã thu tiền hôm nay
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="control" onclick="switchTab('control', this)">
+      <span>Điều khiển & 4 Xe</span>
+    </button>
+    <button class="nav-btn" data-tab="hardware" onclick="switchTab('hardware', this)">
+      <span>LCD • Log</span>
+    </button>
+    <button class="nav-btn" data-tab="report" onclick="switchTab('report', this)">
+      <span>Doanh thu</span>
+    </button>
+  </nav>
+
+  <script>
+    const IR_PINS = [32, 33, 25, 26];
+    const MAX_SLOTS = 4;
+
+    let ratePerSec = 100;
+    let gateDelaySec = 3.0;
+    let pollTimer = null;
+    let isPolling = false;
+    let lastUidSeq = null;
+    let irRaw = [1, 1, 1, 1];
+    let lastIrLogKey = "";
+    let servo1Angle = 0;
+    let servo2Angle = 180;
+
+    let slots = [null, null, null, null];
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let paidTransactions = loadTodayTransactions();
+
+    function loadTodayTransactions() {
+      try {
+        const raw = localStorage.getItem("parking_paid_" + todayKey);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveTodayTransactions() {
+      try {
+        localStorage.setItem("parking_paid_" + todayKey, JSON.stringify(paidTransactions));
+      } catch {}
+    }
+
+    function formatVnd(n) {
+      return Math.max(0, Math.round(n)).toLocaleString("vi-VN") + " đ";
+    }
+
+    function nowTimeStr() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    function addLog(msg) {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      line.textContent = `[${nowTimeStr()}] ${msg}`;
+      box.prepend(line);
+    }
+
+    function clearLog() {
+      document.getElementById("logBox").innerHTML = "";
+    }
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(el => el.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+    }
+
+    function updateDelayLabel(val) {
+      gateDelaySec = parseFloat(val) || 0;
+      document.getElementById("delayValText").textContent = gateDelaySec.toFixed(1) + "s";
+    }
+
+    function applyRate() {
+      const val = parseInt(document.getElementById("rateInput").value, 10);
+      if (isNaN(val) || val < 0) return;
+      ratePerSec = val;
+      document.getElementById("rateBadgeText").textContent = `${ratePerSec} đ/s`;
+      slots.forEach(s => {
+        if (s && s.status === "PENDING_PAY") {
+          s.frozenFee = s.frozenSec * ratePerSec;
+        }
+      });
+      renderSlots();
+      addLog(`Cập nhật đơn giá: ${formatVnd(ratePerSec)} / 1s`);
+    }
+
+    function parseIrFromPayload(data) {
+      if (!data || typeof data !== "object") return [1, 1, 1, 1];
+
+      let rawList = [];
+      if (Array.isArray(data.ir)) {
+        rawList = data.ir;
+      } else if (data.ir && typeof data.ir === "object") {
+        rawList = IR_PINS.map((pin, idx) =>
+          data.ir[idx] ?? data.ir[pin] ?? data.ir[String(pin)] ?? data.ir["ir" + idx] ?? 1
+        );
+      } else {
+        rawList = IR_PINS.map((pin, idx) =>
+          data["ir" + idx] ?? data["gpio" + pin] ?? data[pin] ?? 1
+        );
+      }
+
+      return [0, 1, 2, 3].map((i) => {
+        const val = rawList[i];
+        if (val === false || val === "0" || val === 0) return 0;
+        if (val === true || val === "1" || val === 1) return 1;
+        const num = Number(val);
+        if (Number.isNaN(num)) return 1;
+        return num === 0 ? 0 : 1;
+      });
+    }
+
+    function isIrOccupied(rawVal) {
+      const activeLow = document.getElementById("activeLowChk").checked;
+      const v = Number(rawVal);
+      return activeLow ? (v === 0) : (v !== 0);
+    }
+
+    function renderIr() {
+      const grid = document.getElementById("irGrid");
+      grid.innerHTML = "";
+      let occCount = 0;
+
+      IR_PINS.forEach((pin, idx) => {
+        const raw = Number(irRaw[idx] ?? 1);
+        const occ = isIrOccupied(raw);
+        if (occ) occCount++;
+
+        const row = document.createElement("div");
+        row.className = "ir-row";
+        row.innerHTML = `
+          <span class="ir-label">Ô ${idx + 1} (GPIO ${pin})</span>
+          <span class="ir-pill ${occ ? "occ" : ""}">${occ ? `Có xe (raw=${raw})` : `Trống (raw=${raw})`}</span>
+        `;
+        grid.appendChild(row);
+      });
+
+      const sumBadge = document.getElementById("irSummaryBadge");
+      if (occCount >= MAX_SLOTS) {
+        sumBadge.textContent = `FULL XE (${occCount}/4)`;
+        sumBadge.className = "badge badge-closed";
+      } else {
+        sumBadge.textContent = `BÃI: ${occCount}/4 XE`;
+        sumBadge.className = "badge badge-open";
+      }
+    }
+
+    function renderServoBadges() {
+      const s1Open = servo1Angle === 90;
+      const b1 = document.getElementById("s1Badge");
+      b1.textContent = (s1Open ? "MỞ " : "ĐÓNG ") + servo1Angle + "°";
+      b1.className = "badge " + (s1Open ? "badge-open" : "badge-closed");
+
+      const s2Open = servo2Angle === 90;
+      const b2 = document.getElementById("s2Badge");
+      b2.textContent = (s2Open ? "MỞ " : "ĐÓNG ") + servo2Angle + "°";
+      b2.className = "badge " + (s2Open ? "badge-open" : "badge-closed");
+    }
+
+    function renderSlots() {
+      const grid = document.getElementById("slotsGrid");
+      const now = Date.now();
+      let activeCount = 0;
+
+      grid.innerHTML = "";
+      slots.forEach((s, idx) => {
+        const card = document.createElement("div");
+        card.className = "slot-card";
+
+        if (!s) {
+          card.innerHTML = `
+            <div class="kv">
+              <span class="k" style="font-weight:800;color:#f1f5f9">KHUNG #${idx + 1}</span>
+              <span class="badge badge-closed" style="background:rgba(148,163,184,0.14);color:#94a3b8">TRỐNG</span>
+            </div>
+            <div class="slot-plate empty">---</div>
+            <div class="kv"><span class="k">Thẻ từ:</span><span class="v">---</span></div>
+            <div class="kv"><span class="k">Giờ vào:</span><span class="v">--:--:--</span></div>
+            <div class="kv"><span class="k">Thời gian:</span><span class="v">0 giây</span></div>
+            <div class="slot-fee-box">
+              <span class="k">Tiền hiện tại:</span>
+              <span class="slot-fee" style="color:#64748b">0 đ</span>
+            </div>
+            <button disabled>Chờ xe vào...</button>
+          `;
+        } else if (s.status === "ACTIVE") {
+          activeCount++;
+          card.classList.add("active");
+          const sec = Math.max(1, Math.floor((now - s.entryTs) / 1000));
+          const fee = sec * ratePerSec;
+          card.innerHTML = `
+            <div class="kv">
+              <span class="k" style="font-weight:800;color:#f1f5f9">KHUNG #${idx + 1}</span>
+              <span class="badge badge-open" style="background:rgba(56,189,248,0.18);color:#7dd3fc">ĐANG GỬI</span>
+            </div>
+            <div class="slot-plate">${s.plate}</div>
+            <div class="kv"><span class="k">Thẻ từ:</span><span class="v">${s.uid}</span></div>
+            <div class="kv"><span class="k">Giờ vào:</span><span class="v">${s.entryStr}</span></div>
+            <div class="kv"><span class="k">Thời gian:</span><span class="v">${sec} giây</span></div>
+            <div class="slot-fee-box">
+              <span class="k">Tiền hiện tại:</span>
+              <span class="slot-fee">${formatVnd(fee)}</span>
+            </div>
+            <button disabled>Đang tính giờ...</button>
+          `;
+        } else {
+          activeCount++;
+          card.classList.add("pending");
+          card.innerHTML = `
+            <div class="kv">
+              <span class="k" style="font-weight:800;color:#f1f5f9">KHUNG #${idx + 1}</span>
+              <span class="badge" style="background:rgba(245,158,11,0.22);color:#fcd34d">CHỜ THU TIỀN</span>
+            </div>
+            <div class="slot-plate pending">${s.plate}</div>
+            <div class="kv"><span class="k">Thẻ từ:</span><span class="v">${s.uid}</span></div>
+            <div class="kv"><span class="k">Giờ vào:</span><span class="v">${s.entryStr}</span></div>
+            <div class="kv"><span class="k">Chốt TG:</span><span class="v">${s.frozenSec} giây</span></div>
+            <div class="slot-fee-box">
+              <span class="k">Giá tiền:</span>
+              <span class="slot-fee pending">${formatVnd(s.frozenFee)}</span>
+            </div>
+            <button class="btn-success" onclick="confirmPaid(${idx})">Đã nhận tiền & Mở cổng</button>
+          `;
+        }
+        grid.appendChild(card);
+      });
+
+      document.getElementById("activeSlotsText").textContent = `${activeCount}/${MAX_SLOTS} xe`;
+    }
+
+    function renderRevenue() {
+      const total = paidTransactions.reduce((acc, item) => acc + (item.fee || 0), 0);
+      document.getElementById("todayRevenueText").textContent = formatVnd(total);
+      document.getElementById("todayCountText").textContent = `${paidTransactions.length} lượt`;
+      document.getElementById("todayDateLabel").textContent = new Date().toLocaleDateString("vi-VN");
+
+      const tbody = document.getElementById("reportBody");
+      if (!paidTransactions.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px;">Chưa có giao dịch đã thu tiền hôm nay</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = paidTransactions
+        .slice()
+        .reverse()
+        .map(tx => `
+          <tr>
+            <td>${tx.time}</td>
+            <td>#${tx.slot}</td>
+            <td style="font-family:monospace;font-weight:700;color:#34d399">${tx.plate}</td>
+            <td class="num">${tx.sec}s</td>
+            <td class="num" style="color:#6ee7b7;font-weight:700">${formatVnd(tx.fee)}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    async function espGet(path, params = {}) {
+      const ip = document.getElementById("espIpInput").value.trim();
+      if (!ip) return null;
+      const qs = new URLSearchParams(params).toString();
+      const url = `http://${ip}${path}${qs ? "?" + qs : ""}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res;
+    }
+
+    async function setServo(id, angle) {
+      if (id === 1) servo1Angle = angle;
+      if (id === 2) servo2Angle = angle;
+      renderServoBadges();
+      try {
+        await espGet("/servo", { id, angle });
+        addLog(`Servo ${id} -> ${angle}°`);
+      } catch {
+        addLog(`Servo ${id} -> ${angle}° (UI local)`);
+      }
+    }
+
+    function openGateTemp(id, openAngle, closeAngle) {
+      setServo(id, openAngle);
+      if (gateDelaySec > 0) {
+        setTimeout(() => setServo(id, closeAngle), gateDelaySec * 1000);
+      } else {
+        setServo(id, closeAngle);
+      }
+    }
+
+    function handleRfidEvent(uid, plate) {
+      uid = (uid || "").trim().toUpperCase();
+      plate = (plate || "UNKNOWN").trim().toUpperCase();
+      if (!uid) return;
+
+      document.getElementById("lastPlateSub").textContent = "BS: " + plate;
+      const existingIdx = slots.findIndex(s => s && s.uid === uid);
+
+      if (existingIdx === -1) {
+        const freeIdx = slots.findIndex(s => s === null);
+        if (freeIdx === -1) {
+          addLog(`Bãi đầy (4/4) — từ chối thẻ [${uid}]`);
+          return;
+        }
+        slots[freeIdx] = {
+          uid,
+          plate,
+          entryTs: Date.now(),
+          entryStr: nowTimeStr(),
+          status: "ACTIVE",
+          frozenSec: 0,
+          frozenFee: 0
+        };
+        renderSlots();
+        openGateTemp(1, 90, 0);
+        addLog(`VÀO Khung #${freeIdx + 1} [${uid}] BS ${plate} -> Mở Servo 1`);
+      } else {
+        const s = slots[existingIdx];
+        const sec = Math.max(1, Math.ceil((Date.now() - s.entryTs) / 1000));
+        const fee = sec * ratePerSec;
+        s.status = "PENDING_PAY";
+        s.plate = plate !== "UNKNOWN" ? plate : s.plate;
+        s.frozenSec = sec;
+        s.frozenFee = fee;
+        renderSlots();
+        addLog(`RA Khung #${existingIdx + 1} [${uid}] chốt ${sec}s = ${formatVnd(fee)} (Chờ nhận tiền)`);
+      }
+    }
+
+    function confirmPaid(slotIdx) {
+      const s = slots[slotIdx];
+      if (!s || s.status !== "PENDING_PAY") return;
+
+      paidTransactions.push({
+        time: nowTimeStr(),
+        slot: slotIdx + 1,
+        uid: s.uid,
+        plate: s.plate,
+        sec: s.frozenSec,
+        fee: s.frozenFee
+      });
+      saveTodayTransactions();
+      renderRevenue();
+
+      slots[slotIdx] = null;
+      renderSlots();
+      openGateTemp(2, 90, 180);
+      addLog(`Đã nhận tiền ${formatVnd(s.frozenFee)} Khung #${slotIdx + 1} -> Mở Servo 2`);
+    }
+
+    function simulateRfidScan() {
+      const uid = document.getElementById("simUidInput").value;
+      const plate = document.getElementById("simPlateInput").value;
+      handleRfidEvent(uid, plate);
+    }
+
+    async function sendLcdLines() {
+      const lines = [0, 1, 2, 3].map(i => (document.getElementById("lcd" + i).value || "").slice(0, 20));
+      try {
+        await espGet("/lcd", { l0: lines[0], l1: lines[1], l2: lines[2], l3: lines[3] });
+        addLog("Đã gửi 4 dòng lên LCD 20x4");
+      } catch {
+        addLog("Đã cập nhật 4 dòng LCD (UI local)");
+      }
+    }
+
+    function resetAll() {
+      slots = [null, null, null, null];
+      setServo(1, 0);
+      setServo(2, 180);
+      renderSlots();
+      addLog("Đã reset 4 khung & đóng 2 servo mặc định");
+    }
+
+    function exportCsv() {
+      const total = paidTransactions.reduce((a, b) => a + (b.fee || 0), 0);
+      const rows = [
+        ["Ngay", "Gio", "Khung", "Ma the", "Bien so", "Thoi gian (s)", "Tien (VND)"],
+        ...paidTransactions.map(t => [todayKey, t.time, `Khung #${t.slot}`, t.uid, t.plate, t.sec, t.fee]),
+        ["TONG DOANH THU", todayKey, "", "", `${paidTransactions.length} luot`, "", total]
+      ];
+      const csvContent = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bao_cao_doanh_thu_${todayKey}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function setConnUi(online, label) {
+      const pill = document.getElementById("connPill");
+      const txt = document.getElementById("connText");
+      pill.classList.toggle("online", online);
+      txt.textContent = label;
+    }
+
+    async function pollOnce() {
+      try {
+        const res = await espGet("/status");
+        if (!res) return;
+        const data = await res.json();
+        setConnUi(true, data.ip || "Online");
+
+        irRaw = parseIrFromPayload(data);
+        const irKey = JSON.stringify(irRaw);
+        if (irKey !== lastIrLogKey) {
+          lastIrLogKey = irKey;
+          addLog("IR nhận được: " + irKey);
+        }
+        renderIr();
+
+        if (typeof data.servo1 === "number") servo1Angle = data.servo1;
+        if (typeof data.servo2 === "number") servo2Angle = data.servo2;
+        renderServoBadges();
+
+        const seq = Number(data.uid_seq ?? 0);
+        const uid = String(data.uid || "").trim().toUpperCase();
+        if (lastUidSeq === null) {
+          lastUidSeq = seq;
+        } else if (seq > lastUidSeq && uid) {
+          lastUidSeq = seq;
+          handleRfidEvent(uid, document.getElementById("simPlateInput").value);
+        }
+      } catch {
+        setConnUi(false, "Offline");
+      }
+    }
+
+    function togglePoll() {
+      const btn = document.getElementById("pollBtn");
+      if (!isPolling) {
+        isPolling = true;
+        lastUidSeq = null;
+        btn.textContent = "Dừng";
+        pollOnce();
+        pollTimer = setInterval(pollOnce, 400);
+        addLog("Bắt đầu giám sát ESP32");
+      } else {
+        isPolling = false;
+        clearInterval(pollTimer);
+        btn.textContent = "Giám sát";
+        setConnUi(false, "Đã dừng");
+        addLog("Đã dừng giám sát ESP32");
+      }
+    }
+
+    renderIr();
+    renderServoBadges();
+    renderSlots();
+    renderRevenue();
+    setInterval(renderSlots, 300);
+  </script>
+</body>
+</html>
